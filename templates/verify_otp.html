@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Verify OTP - EduPredict{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Verify Your Account</h1>
+    <p>We've sent a 6-digit code to your email and mobile number.</p>
+</section>
+
+<div class="card fade-in">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div
+        style="padding: 10px; margin-bottom: 10px; border-radius: 8px; background-color: {% if category == 'error' %}#fee2e2{% else %}#d1fae5{% endif %}; color: {% if category == 'error' %}#b91c1c{% else %}#065f46{% endif %};">
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('verify_otp') }}">
+        <div class="form-group">
+            <label for="otp" class="form-label">Enter Verification Code</label>
+            <input type="text" id="otp" name="otp" class="form-control" placeholder="123456" maxlength="6" required
+                style="font-size: 1.5rem; text-align: center; letter-spacing: 0.5rem;">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Verify Code</button>
+
+        <p style="text-align: center; margin-top: 1.5rem; color: var(--text-muted); font-size: 0.9rem;">
+            Didn't receive code? <a href="{{ url_for('signup') }}"
+                style="color: var(--primary); font-weight: 600;">Restart Signup</a>
+        </p>
+    </form>
+</div>
+{% endblock %}
