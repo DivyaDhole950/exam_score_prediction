@@ -15,6 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
             canvas.height = height;
         }
 
+        let mouse = { x: null, y: null };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+
         class Particle {
             constructor() {
                 this.x = Math.random() * width;
@@ -28,6 +35,24 @@ document.addEventListener('DOMContentLoaded', () => {
             update() {
                 this.x += this.vx;
                 this.y += this.vy;
+
+                // Mouse interaction
+                if (mouse.x != null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    const forceRadius = 150;
+
+                    if (distance < forceRadius) {
+                        const forceDirectionX = dx / distance;
+                        const forceDirectionY = dy / distance;
+                        const force = (forceRadius - distance) / forceRadius;
+                        const maxDistance = force * 2; // Repulsion strength
+
+                        this.vx -= forceDirectionX * maxDistance * 0.05;
+                        this.vy -= forceDirectionY * maxDistance * 0.05;
+                    }
+                }
 
                 if (this.x < 0) this.x = width;
                 if (this.x > width) this.x = 0;
@@ -131,9 +156,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const attendance = parseFloat(dataEl.dataset.attendance);
         const pastScores = parseFloat(dataEl.dataset.past);
 
-        // Normalize data for radar chart (rough estimation for visual comparison)
-        // Assumptions: Max Study Hours ~ 20, Max Attendance = 100, Max Score = 100
-        const studyNorm = Math.min((studyHours / 20) * 100, 100);
 
         // Gauge Chart (Doughnut)
         const ctxGauge = document.getElementById('gaugeChart').getContext('2d');
@@ -187,46 +209,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }]
         });
 
-        // Radar Chart
-        const ctxRadar = document.getElementById('radarChart').getContext('2d');
-        new Chart(ctxRadar, {
-            type: 'radar',
-            data: {
-                labels: ['Study Hours', 'Attendance', 'Past Performance'],
-                datasets: [{
-                    label: 'You',
-                    data: [studyNorm, attendance, pastScores],
-                    fill: true,
-                    backgroundColor: 'rgba(79, 70, 229, 0.2)', // Primary brand color
-                    borderColor: 'rgb(79, 70, 229)',
-                    pointBackgroundColor: 'rgb(79, 70, 229)',
-                    pointBorderColor: '#fff',
-                    pointHoverBackgroundColor: '#fff',
-                    pointHoverBorderColor: 'rgb(79, 70, 229)'
-                }, {
-                    label: 'Avg Successful Student',
-                    data: [75, 90, 85], // Mock baseline
-                    fill: true,
-                    backgroundColor: 'rgba(209, 213, 219, 0.2)',
-                    borderColor: 'rgb(209, 213, 219)',
-                    pointBackgroundColor: 'rgb(209, 213, 219)',
-                    pointBorderColor: '#fff',
-                    pointHoverBackgroundColor: '#fff',
-                    pointHoverBorderColor: 'rgb(209, 213, 219)'
-                }]
-            },
-            options: {
-                elements: {
-                    line: { borderWidth: 3 }
-                },
-                scales: {
-                    r: {
-                        angleLines: { display: false },
-                        suggestedMin: 0,
-                        suggestedMax: 100
-                    }
-                }
-            }
-        });
+
     }
 });

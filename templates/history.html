@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}History - EduPredict{% endblock %}
+
+{% block content %}
+<section class="hero" style="padding: 2rem 1rem; margin-bottom: 1rem;">
+    <h1 class="fade-in">Your Prediction History</h1>
+    <p class="fade-in" style="animation-delay: 0.2s;">Track your progress and past analysis results.</p>
+</section>
+
+<div class="card fade-in" style="max-width: 1000px; animation-delay: 0.4s; overflow-x: auto;">
+    {% if predictions %}
+    <table style="width: 100%; border-collapse: collapse; color: var(--text-main); min-width: 600px;">
+        <thead>
+            <tr style="border-bottom: 2px solid rgba(255,255,255,0.1); text-align: left;">
+                <th style="padding: 1rem;">Date</th>
+                <th style="padding: 1rem;">Student ID</th>
+                <th style="padding: 1rem;">Study Hours</th>
+                <th style="padding: 1rem;">Attendance</th>
+                <th style="padding: 1rem;">Predicted Score</th>
+                <th style="padding: 1rem;">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in predictions %}
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                <td style="padding: 1rem;">{{ p['timestamp'] }}</td>
+                <td style="padding: 1rem;">{{ p['student_id'] }}</td>
+                <td style="padding: 1rem;">{{ p['study_hours'] }}</td>
+                <td style="padding: 1rem;">{{ p['attendance'] }}%</td>
+                <td style="padding: 1rem; font-weight: bold; color: var(--primary);">{{
+                    "%.2f"|format(p['predicted_score']) }}
+                </td>
+                <td style="padding: 1rem;">
+                    {% if p['predicted_score'] >= 40 %}
+                    <span
+                        style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.85rem;">Pass</span>
+                    {% else %}
+                    <span
+                        style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.85rem;">Fail</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="text-align: center; padding: 3rem;">
+        <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 1.5rem;">No predictions found in your
+            history.
+        </p>
+        <a href="{{ url_for('home') }}" class="btn btn-primary" style="display: inline-block; width: auto;">Make First
+            Prediction</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

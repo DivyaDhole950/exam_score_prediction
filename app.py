@@ -16,7 +16,10 @@ app = Flask(__name__)
 app.secret_key = 'rxdz mbpg kcyz nlfu' # Change this in production
 
 # --- Database Setup ---
-DB_NAME = "student_predictions.db"
+if os.environ.get('VERCEL'):
+    DB_NAME = "/tmp/student_predictions.db"
+else:
+    DB_NAME = "student_predictions.db"
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)
@@ -91,29 +94,11 @@ education_map = {
 binary_map = {'No': 0, 'Yes': 1}
 
 # --- Email Function ---
-def send_email(to_email, prediction_score, student_data):
-    # NOTE: Replace with your actual email credentials
+def send_email(to_email, subject, body):
     sender_email = "divyadhole950@gmail.com"  
     sender_password = "rxdz mbpg kcyz nlfu" 
     smtp_server = "smtp.gmail.com"
     smtp_port = 587
-
-    subject = "Student Performance Prediction Result"
-    body = f"""
-    Hello,
-
-    Here is the prediction result for the student details provided:
-
-    Predicted Score: {prediction_score:.2f}
-
-    Details:
-    - Student ID: {student_data['student_id']}
-    - Study Hours: {student_data['study_hours']}
-    - Attendance: {student_data['attendance']}%
-    
-    Best regards,
-    Prediction Team
-    """
 
     msg = MIMEMultipart()
     msg['From'] = sender_email
@@ -122,10 +107,9 @@ def send_email(to_email, prediction_score, student_data):
     msg.attach(MIMEText(body, 'plain'))
 
     try:
-        # Check if credentials are placeholders
         if sender_email == "your_email@gmail.com":
             print("Email not sent: Placeholder credentials detected.")
-            return
+            return False
 
         server = smtplib.SMTP(smtp_server, smtp_port)
         server.starttls()
@@ -133,8 +117,10 @@ def send_email(to_email, prediction_score, student_data):
         server.send_message(msg)
         server.quit()
         print(f"Email sent successfully to {to_email}")
+        return True
     except Exception as e:
         print(f"Failed to send email: {e}")
+        return False
 
 # --- Routes ---
 @app.route('/')
@@ -154,6 +140,23 @@ def about():
 def contact():
     user = session.get('username')
     return render_template('contact.html', user=user)
+
+@app.route('/history')
+def history():
+    if 'user_id' not in session:
+        flash('Please login to view history.', 'error')
+        return redirect(url_for('login'))
+        
+    user_email = session.get('email')
+    
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row # Allow accessing columns by name
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM predictions WHERE user_email = ? ORDER BY timestamp DESC", (user_email,))
+    predictions = cursor.fetchall()
+    conn.close()
+    
+    return render_template('history.html', user=session.get('username'), predictions=predictions)
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -191,41 +194,19 @@ def signup():
             session['otp'] = otp
             
             # Send Email
-            try:
-                # Reusing existing sender config - ideally refactor into a config object
-                sender_email = "divyadhole950@gmail.com"  
-                sender_password = "rxdz mbpg kcyz nlfu" 
-                smtp_server = "smtp.gmail.com"
-                smtp_port = 587
-                
-                msg = MIMEMultipart()
-                msg['From'] = sender_email
-                msg['To'] = email
-                msg['Subject'] = "Your Verification Code - EduPredict"
-                body = f"Your OTP is: {otp}"
-                msg.attach(MIMEText(body, 'plain'))
-                
-                server = smtplib.SMTP(smtp_server, smtp_port)
-                server.starttls()
-                server.login(sender_email, sender_password)
-                server.send_message(msg)
-                server.quit()
-                
-                print(f"OTP Sent to {email}: {otp}") # Console log for debug/simulation
-                
-                # Simulate SMS Sending
-                if mobile:
-                    print(f"SIMULATION - Sending SMS to {mobile}: Your OTP is {otp}")
-                
-            except Exception as e:
-                print(f"Failed to send email: {e}")
-                # For dev purposes, we might want to continue even if email fails, 
-                # but in prod we would show an error.
-                # flash('Failed to verify email address', 'error')
-                # return redirect(url_for('signup'))
+            subject = "Your Verification Code - EduPredict"
+            body = f"Your OTP is: {otp}"
+            
+            if send_email(email, subject, body):
+                flash(f'OTP sent to {email}. Please verify.', 'info')
+                return redirect(url_for('verify_otp'))
+            else:
+                flash('Failed to send OTP email. Please check internet or credentials.', 'error')
+                # For dev, we might still allow to proceed if using simulation
+                # return redirect(url_for('verify_otp')) 
+                return redirect(url_for('signup'))
 
-            flash(f'OTP sent to {email} and mobile number. Please verify.', 'info')
-            return redirect(url_for('verify_otp'))
+
             
         except Exception as e:
             flash(f'An error occurred: {e}', 'error')
@@ -279,6 +260,7 @@ def login():
         if user_data and check_password_hash(user_data[3], password): # id, user, email, hash
             session['user_id'] = user_data[0]
             session['username'] = user_data[1]
+            session['email'] = user_data[2] # Store email for history querying
             flash('Logged in successfully!', 'success')
             return redirect(url_for('home'))
         else:
@@ -356,13 +338,24 @@ def predict():
             conn.close()
 
             # Send Email
-            student_data = {
-                'student_id': student_id,
-                'study_hours': study_hours,
-                'attendance': attendance
-            }
-            # Run in background ideally, but synchronous for this simple app
-            send_email(user_email, prediction, student_data)
+            # Send Email
+            email_subject = "Student Performance Prediction Result"
+            email_body = f"""
+            Hello,
+
+            Here is the prediction result for the student details provided:
+
+            Predicted Score: {prediction:.2f}
+
+            Details:
+            - Student ID: {student_id}
+            - Study Hours: {study_hours}
+            - Attendance: {attendance}%
+            
+            Best regards,
+            Prediction Team
+            """
+            send_email(user_email, email_subject, email_body)
 
             # Prepare data for visualization
             input_data = {
@@ -381,3 +374,4 @@ def predict():
 
 if __name__ == '__main__':
     app.run(debug=True)
+

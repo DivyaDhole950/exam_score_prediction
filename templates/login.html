@@ -3,17 +3,17 @@
 {% block title %}Login - EduPredict{% endblock %}
 
 {% block content %}
-<section class="hero">
-    <h1>Welcome Back</h1>
-    <p>Login to access your saved predictions and history.</p>
+<section class="hero" style="margin-bottom: 3rem;">
+    <h1 class="fade-in" style="font-size: 3rem; margin-bottom: 0.5rem;">Welcome Back</h1>
+    <p class="fade-in" style="animation-delay: 0.2s;">Unlock your potential with AI-driven insights.</p>
 </section>
 
-<div class="card fade-in">
+<div class="card fade-in card-floating" style="max-width: 420px; animation-delay: 0.4s;">
     {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
     {% for category, message in messages %}
     <div
-        style="padding: 10px; margin-bottom: 10px; border-radius: 8px; background-color: {% if category == 'error' %}#fee2e2{% else %}#d1fae5{% endif %}; color: {% if category == 'error' %}#b91c1c{% else %}#065f46{% endif %};">
+        style="padding: 10px; margin-bottom: 1rem; border-radius: 8px; font-size: 0.9rem; background-color: {% if category == 'error' %}rgba(239, 68, 68, 0.2){% else %}rgba(16, 185, 129, 0.2){% endif %}; color: {% if category == 'error' %}#fca5a5{% else %}#6ee7b7{% endif %}; border: 1px solid {% if category == 'error' %}rgba(239, 68, 68, 0.3){% else %}rgba(16, 185, 129, 0.3){% endif %};">
         {{ message }}
     </div>
     {% endfor %}
@@ -23,19 +23,28 @@
     <form method="POST" action="{{ url_for('login') }}">
         <div class="form-group">
             <label for="email" class="form-label">Email Address</label>
-            <input type="email" id="email" name="email" class="form-control" placeholder="you@example.com" required>
+            <div class="input-icon-wrapper">
+                <span class="input-icon">✉️</span>
+                <input type="email" id="email" name="email" class="form-control form-control-with-icon"
+                    placeholder="name@example.com" required>
+            </div>
         </div>
 
         <div class="form-group">
             <label for="password" class="form-label">Password</label>
-            <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            <div class="input-icon-wrapper">
+                <span class="input-icon">🔒</span>
+                <input type="password" id="password" name="password" class="form-control form-control-with-icon"
+                    placeholder="••••••••" required>
+            </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">Sign In</button>
+        <button type="submit" class="btn btn-primary" style="margin-top: 1rem;">Sign In</button>
 
         <p style="text-align: center; margin-top: 1.5rem; color: var(--text-muted); font-size: 0.9rem;">
-            Don't have an account? <a href="{{ url_for('signup') }}"
-                style="color: var(--primary); font-weight: 600;">Sign up</a>
+            New here? <a href="{{ url_for('signup') }}"
+                style="color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 4px;">Create
+                an account</a>
         </p>
     </form>
 </div>

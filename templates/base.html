@@ -25,6 +25,7 @@
             <a href="{{ url_for('about') }}" class="nav-link">About</a>
             <a href="{{ url_for('contact') }}" class="nav-link">Contact</a>
             {% if user %}
+            <a href="{{ url_for('history') }}" class="nav-link">History</a>
             <span style="align-self: center; font-weight: 600; color: var(--primary);">Hi, {{ user }}</span>
             <a href="{{ url_for('logout') }}" class="nav-link" style="color: var(--danger);">Logout</a>
             {% else %}
